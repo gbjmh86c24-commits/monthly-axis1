@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>月度坐标轴（手机点点填）</title>
+  <meta name="theme-color" content="#111111" />
+  <style>
+    :root{
+      --bg:#0b0b0c; --card:#141416; --muted:#9aa0a6; --text:#f2f2f2;
+      --line:#26282b; --accent:#4da3ff; --good:#35c56a; --warn:#ffcc66; --bad:#ff5d5d;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 18px;
+      --tap: 50px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; background:linear-gradient(180deg,#070708, #0b0b0c);
+      color:var(--text); font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+    }
+    a{color:var(--accent); text-decoration:none}
+    .app{max-width:920px; margin:0 auto; padding:16px 16px calc(90px + env(safe-area-inset-bottom));}
+    .topbar{
+      position:sticky; top:0; z-index:20;
+      padding:10px 0 12px;
+      background:linear-gradient(180deg, rgba(7,7,8,.95), rgba(7,7,8,.65) 70%, rgba(7,7,8,0));
+      backdrop-filter: blur(8px);
+    }
+    .titleRow{display:flex; gap:10px; align-items:center; justify-content:space-between}
+    .title{
+      font-weight:800; letter-spacing:.2px; font-size:18px;
+      display:flex; align-items:center; gap:10px;
+    }
+    .pill{
+      border:1px solid var(--line); background:rgba(255,255,255,.03);
+      padding:8px 10px; border-radius:999px; color:var(--text);
+      display:flex; align-items:center; gap:8px;
+    }
+    select, input, textarea, button{font:inherit; color:inherit;}
+    select, input, textarea{
+      width:100%; background:#0f1012; border:1px solid var(--line);
+      border-radius:14px; padding:12px 12px; outline:none;
+    }
+    textarea{min-height:90px; resize:vertical}
+    .grid{display:grid; gap:12px}
+    .card{
+      background:rgba(20,20,22,.92); border:1px solid var(--line);
+      border-radius:var(--radius); padding:14px; box-shadow:var(--shadow);
+    }
+    .row{display:flex; gap:10px; align-items:center}
+    .row.wrap{flex-wrap:wrap}
+    .muted{color:var(--muted); font-size:13px}
+    .h2{font-size:15px; font-weight:800; margin:0 0 10px}
+    .btn{
+      min-height:var(--tap); padding:12px 14px; border-radius:14px;
+      border:1px solid var(--line); background:#111216;
+      display:inline-flex; align-items:center; justify-content:center; gap:8px;
+      cursor:pointer; user-select:none;
+    }
+    .btn.primary{background:linear-gradient(180deg, #2b74ff, #1e57e8); border-color:#2b74ff}
+    .btn.ghost{background:transparent}
+    .btn.good{background:linear-gradient(180deg, #34c268,#2aa254); border-color:#34c268}
+    .btn.danger{background:linear-gradient(180deg, #ff5d5d,#e84646); border-color:#ff5d5d}
+    .btn.small{min-height:40px; padding:9px 10px; border-radius:12px}
+    .chip{
+      border:1px solid var(--line); background:rgba(255,255,255,.03);
+      padding:10px 10px; border-radius:999px; cursor:pointer;
+      display:inline-flex; align-items:center; gap:8px; min-height:44px;
+    }
+    .chip.on{border-color:rgba(77,163,255,.8); box-shadow:0 0 0 3px rgba(77,163,255,.18) inset}
+    .split{display:grid; grid-template-columns: 1fr; gap:12px}
+    @media (min-width: 720px){ .split{grid-template-columns: 1fr 1fr} }
+    .nav{
+      position:fixed; left:0; right:0; bottom:0;
+      padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+      background:rgba(10,10,12,.92); border-top:1px solid var(--line);
+      backdrop-filter: blur(10px);
+      display:flex; justify-content:center;
+    }
+    .navInner{
+      width:min(920px, 100%); display:grid; grid-template-columns: repeat(5, 1fr); gap:8px;
+    }
+    .navBtn{
+      border:1px solid var(--line); background:rgba(255,255,255,.03);
+      border-radius:16px; padding:10px 8px; min-height:54px;
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      gap:4px; cursor:pointer; user-select:none;
+      font-size:12px;
+    }
+    .navBtn.active{border-color:rgba(77,163,255,.8); box-shadow:0 0 0 3px rgba(77,163,255,.18) inset}
+    .kpiGrid{display:grid; grid-template-columns: repeat(2,1fr); gap:10px}
+    @media (min-width: 720px){ .kpiGrid{grid-template-columns: repeat(4,1fr);} }
+    .kpi{
+      padding:12px; border-radius:16px; border:1px solid var(--line);
+      background:rgba(255,255,255,.03);
+    }
+    .kpi .v{font-size:18px; font-weight:900}
+    .kpi .l{font-size:12px; color:var(--muted); margin-top:4px}
+    .list{display:flex; flex-direction:column; gap:10px}
+    .item{
+      border:1px solid var(--line); border-radius:16px; padding:12px;
+      background:rgba(255,255,255,.03);
+    }
+    .itemTop{display:flex; justify-content:space-between; gap:10px; align-items:flex-start}
+    .tag{
+      font-size:12px; padding:6px 10px; border-radius:999px;
+      border:1px solid var(--line); background:rgba(255,255,255,.03);
+      color:var(--muted);
+    }
+    .tag.good{border-color:rgba(53,197,106,.7); color:#bff2cf}
+    .tag.warn{border-color:rgba(255,204,102,.7); color:#ffe2a7}
+    .tag.bad{border-color:rgba(255,93,93,.7); color:#ffc1c1}
+    .hr{height:1px; background:var(--line); margin:12px 0}
+    .hide{display:none !important}
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="titleRow">
+      <div class="title">
+        <span style="display:inline-flex;width:28px;height:28px;border-radius:10px;align-items:center;justify-content:center;background:rgba(77,163,255,.18);border:1px solid rgba(77,163,255,.35)">⨯</span>
+        <span>月度坐标轴</span>
+      </div>
+      <div class="pill">
+        <span class="muted">月份</span>
+        <select id="monthSel" style="width:auto; padding:8px 10px; border-radius:999px;"></select>
+      </div>
+    </div>
+    <div style="margin-top:10px" class="kpiGrid" id="kpiGrid"></div>
+  </div>
+
+  <section id="view-checkin" class="view">
+    <div class="card">
+      <div class="h2">今日点点填</div>
+      <div class="muted">只要 30 秒：先把今天在各领域“是否行动”点出来。</div>
+      <div class="hr"></div>
+      <div class="row wrap" id="domainChips"></div>
+      <div class="hr"></div>
+      <div class="row">
+        <button class="btn good" id="saveCheckin">保存今天</button>
+        <button class="btn ghost" id="clearToday">清空今天</button>
+      </div>
+      <div class="muted" style="margin-top:10px">提示：你只需要点“有做”就行，不用写很多字。</div>
+    </div>
+
+    <div class="split">
+      <div class="card">
+        <div class="h2">快速记一笔支出</div>
+        <div class="grid">
+          <div class="row" style="gap:8px">
+            <input id="spAmount" inputmode="decimal" placeholder="金额（如 25.5）" />
+            <select id="spCat" style="width:48%">
+              <option>餐饮</option><option>交通</option><option>购物</option><option>娱乐</option><option>学习</option>
+              <option>医疗</option><option>房租/住宿</option><option>人情</option><option>其他</option>
+            </select>
+          </div>
+          <input id="spNote" placeholder="备注（可空）" />
+          <div class="row">
+            <button class="btn primary" id="addSpend">+ 记录</button>
+            <button class="btn ghost" id="toSpend">去支出页</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="h2">快速记一个成就</div>
+        <div class="grid">
+          <input id="acTitle" placeholder="做了什么（如：完成月报/复盘一次/运动30分钟）" />
+          <div class="row" style="gap:8px">
+            <select id="acType" style="width:40%">
+              <option value="大事">大事</option>
+              <option value="小事" selected>小事</option>
+            </select>
+            <select id="acImpact" style="width:30%">
+              <option value="1">影响 1</option><option value="2">影响 2</option><option value="3" selected>影响 3</option><option value="4">影响 4</option><option value="5">影响 5</option>
+            </select>
+            <input id="acHours" inputmode="decimal" placeholder="投入小时" style="width:30%"/>
+          </div>
+          <div class="row">
+            <button class="btn primary" id="addAch">+ 记录</button>
+            <button class="btn ghost" id="toAch">去成就页</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-spend" class="view hide">
+    <div class="card">
+      <div class="h2">支出</div>
+      <div class="muted">支持批量查看、删除、导出。</div>
+      <div class="hr"></div>
+      <div class="split">
+        <div class="grid">
+          <div class="row" style="gap:8px">
+            <input id="sp2Date" type="date" />
+            <input id="sp2Amount" inputmode="decimal" placeholder="金额" />
+          </div>
+          <div class="row" style="gap:8px">
+            <select id="sp2Cat">
+              <option>餐饮</option><option>交通</option><option>购物</option><option>娱乐</option><option>学习</option>
+              <option>医疗</option><option>房租/住宿</option><option>人情</option><option>其他</option>
+            </select>
+            <select id="sp2Pay">
+              <option>微信</option><option>支付宝</option><option>银行卡</option><option>现金</option><option>其他</option>
+            </select>
+          </div>
+          <input id="sp2Note" placeholder="备注（可空）" />
+          <button class="btn primary" id="addSpend2">+ 添加支出</button>
+        </div>
+        <div>
+          <div class="kpiGrid" id="spKpis"></div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn ghost" id="exportData">导出数据</button>
+            <label class="btn ghost" style="cursor:pointer">
+              导入数据<input id="importFile" type="file" accept="application/json" style="display:none" />
+            </label>
+            <button class="btn danger" id="wipeMonth">清空本月</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="h2">本月支出明细</div>
+      <div class="row" style="gap:8px; margin-bottom:10px">
+        <select id="spFilterCat" style="width:40%">
+          <option value="全部">全部分类</option>
+          <option>餐饮</option><option>交通</option><option>购物</option><option>娱乐</option><option>学习</option>
+          <option>医疗</option><option>房租/住宿</option><option>人情</option><option>其他</option>
+        </select>
+        <input id="spSearch" placeholder="搜索备注…" />
+      </div>
+      <div class="list" id="spList"></div>
+    </div>
+  </section>
+
+  <section id="view-buy" class="view hide">
+    <div class="card">
+      <div class="h2">购物清单</div>
+      <div class="muted">建议只记 ≥100 元或“会后悔的东西”。</div>
+      <div class="hr"></div>
+      <div class="grid">
+        <div class="row" style="gap:8px">
+          <input id="buyDate" type="date" />
+          <input id="buyName" placeholder="买了什么（如：衣服/课程/香水）" />
+        </div>
+        <div class="row" style="gap:8px">
+          <input id="buyQty" inputmode="numeric" placeholder="数量" />
+          <input id="buyPrice" inputmode="decimal" placeholder="单价" />
+        </div>
+        <div class="row" style="gap:8px">
+          <select id="buyNeed" style="width:45%">
+            <option value="必要">必要</option>
+            <option value="想要" selected>想要</option>
+            <option value="冲动">冲动</option>
+          </select>
+          <select id="buyScore" style="width:55%">
+            <option value="值">现在觉得：值</option>
+            <option value="还行" selected>现在觉得：还行</option>
+            <option value="不值">现在觉得：不值</option>
+          </select>
+        </div>
+        <input id="buyWhy" placeholder="当时为什么买（可空）" />
+        <button class="btn primary" id="addBuy">+ 添加购物</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="h2">本月购物明细</div>
+      <div class="list" id="buyList"></div>
+    </div>
+  </section>
+
+  <section id="view-ach" class="view hide">
+    <div class="card">
+      <div class="h2">成就</div>
+      <div class="muted">你要的“坐标轴”：投入（小时）×影响（1-5）。</div>
+      <div class="hr"></div>
+      <div class="grid">
+        <div class="row" style="gap:8px">
+          <input id="achDate" type="date" />
+          <select id="achType" style="width:35%">
+            <option value="大事">大事</option>
+            <option value="小事" selected>小事</option>
+          </select>
+          <select id="achImpact" style="width:35%">
+            <option value="1">影响 1</option><option value="2">影响 2</option><option value="3" selected>影响 3</option><option value="4">影响 4</option><option value="5">影响 5</option>
+          </select>
+        </div>
+        <input id="achTitle" placeholder="做了什么（尽量用动词开头）" />
+        <input id="achHours" inputmode="decimal" placeholder="投入小时（可空）" />
+        <textarea id="achNote" placeholder="复盘一句（可空）：我学到了/我突破了/我下次要…"></textarea>
+        <button class="btn primary" id="addAch2">+ 添加成就</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="h2">本月成就明细</div>
+      <div class="list" id="achList"></div>
+    </div>
+  </section>
+
+  <section id="view-review" class="view hide">
+    <div class="card">
+      <div class="h2">月末复盘（3 个问题）</div>
+      <div class="muted">不用写长，写一句就够。</div>
+      <div class="hr"></div>
+      <div class="grid">
+        <textarea id="rvQ1" placeholder="1）这个月，什么事情真正消耗了我？"></textarea>
+        <textarea id="rvQ2" placeholder="2）如果这个月重来一次，我会不做哪一件事？"></textarea>
+        <textarea id="rvQ3" placeholder="3）下个月，我只保留哪 1–2 件事就够了？"></textarea>
+        <button class="btn good" id="saveReview">保存复盘</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="h2">添加到桌面（像 App）</div>
+      <div class="muted" style="line-height:1.7">
+        ✅ 安卓：浏览器菜单 → “添加到主屏幕”。<br/>
+        ✅ iPhone：Safari → 分享 → “添加到主屏幕”。<br/>
+        ✅ 数据都在本地，换手机用“导出数据”。<br/>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="nav">
+  <div class="navInner">
+    <div class="navBtn active" data-go="checkin">✅<div>打卡</div></div>
+    <div class="navBtn" data-go="spend">💸<div>支出</div></div>
+    <div class="navBtn" data-go="buy">🛍️<div>购物</div></div>
+    <div class="navBtn" data-go="ach">🏁<div>成就</div></div>
+    <div class="navBtn" data-go="review">🧾<div>复盘</div></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const $ = (q)=>document.querySelector(q);
+  const $$ = (q)=>Array.from(document.querySelectorAll(q));
+  const pad = (n)=>String(n).padStart(2,'0');
+  const now = new Date();
+  const toYMD = (d)=> `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const ymKey = (y,m)=> `${y}-${pad(m)}`;
+  const parseNum = (v)=>{ const n = Number(String(v).replace(/[^\d.-]/g,'')); return Number.isFinite(n)?n:0; };
+  const safeJson = (s, fallback)=>{ try{ return JSON.parse(s);}catch(e){ return fallback; } };
+
+  const DOMAINS_DEFAULT = ["工作","学习","健康","财务","关系","生活","创作","整理"];
+  const STORE_KEY = "monthly_axis_mobile_v1";
+  const state = { version: 1, domains: DOMAINS_DEFAULT, data: {} };
+
+  function load(){
+    const raw = localStorage.getItem(STORE_KEY);
+    const saved = safeJson(raw, null);
+    if(saved && saved.version){
+      state.version = saved.version;
+      state.domains = Array.isArray(saved.domains) && saved.domains.length ? saved.domains : DOMAINS_DEFAULT;
+      state.data = saved.data || {};
+    }
+  }
+  function save(){
+    localStorage.setItem(STORE_KEY, JSON.stringify({version:state.version, domains:state.domains, data:state.data}));
+  }
+  function monthObj(mk){
+    if(!state.data[mk]) state.data[mk] = { checkins:{}, spends:[], buys:[], achs:[], review:{q1:"",q2:"",q3:""} };
+    return state.data[mk];
+  }
+
+  let curY = now.getFullYear();
+  let curM = now.getMonth()+1;
+  let curMK = ymKey(curY, curM);
+
+  function initMonthSel(){
+    const sel = $("#monthSel");
+    sel.innerHTML = "";
+    const base = new Date(curY, curM-1, 1);
+    for(let i=-6; i<=6; i++){
+      const d = new Date(base);
+      d.setMonth(d.getMonth()+i);
+      const y=d.getFullYear(), m=d.getMonth()+1;
+      const mk = ymKey(y,m);
+      const opt = document.createElement("option");
+      opt.value = mk;
+      opt.textContent = `${y}年${m}月`;
+      if(mk===curMK) opt.selected=true;
+      sel.appendChild(opt);
+    }
+    sel.addEventListener("change", ()=>{
+      curMK = sel.value;
+      const [y,m] = curMK.split("-").map(Number);
+      curY=y; curM=m;
+      renderAll();
+    });
+  }
+
+  function calcKpis(){
+    const mo = monthObj(curMK);
+    const spends = mo.spends || [];
+    const buys = mo.buys || [];
+    const achs = mo.achs || [];
+    const checkins = mo.checkins || {};
+    const totalSpend = spends.reduce((a,x)=>a+parseNum(x.amount),0);
+    const totalBuy = buys.reduce((a,x)=>a+parseNum(x.qty)*parseNum(x.price),0);
+    const bigAch = achs.filter(x=>x.type==="大事").length;
+    const smallAch = achs.filter(x=>x.type!=="大事").length;
+
+    const domainCounts = {};
+    state.domains.forEach(d=>domainCounts[d]=0);
+    for(const dStr of Object.keys(checkins)){
+      const day = checkins[dStr] || {};
+      for(const dom of Object.keys(day)){
+        if(day[dom]) domainCounts[dom] = (domainCounts[dom]||0)+1;
+      }
+    }
+    let topDom="—", topCnt=0;
+    for(const dom of state.domains){
+      const c = domainCounts[dom]||0;
+      if(c>topCnt){ topCnt=c; topDom=dom; }
+    }
+    return { totalSpend, totalBuy, bigAch, smallAch, topDom, topCnt };
+  }
+
+  function renderKpis(){
+    const k = calcKpis();
+    const grid = $("#kpiGrid");
+    grid.innerHTML = "";
+    const cards = [
+      {v:`¥${k.totalSpend.toFixed(0)}`, l:"本月支出"},
+      {v:`¥${k.totalBuy.toFixed(0)}`, l:"本月购物"},
+      {v:`${k.bigAch}/${k.smallAch}`, l:"大事/小事"},
+      {v:`${k.topDom} ${k.topCnt}天`, l:"最常行动"},
+    ];
+    for(const c of cards){
+      const div = document.createElement("div");
+      div.className="kpi";
+      div.innerHTML = `<div class="v">${c.v}</div><div class="l">${c.l}</div>`;
+      grid.appendChild(div);
+    }
+  }
+
+  let todaySelected = new Set();
+  function renderDomainChips(){
+    const box = $("#domainChips");
+    box.innerHTML = "";
+    for(const dom of state.domains){
+      const chip = document.createElement("div");
+      chip.className = "chip";
+      chip.dataset.dom = dom;
+      chip.innerHTML = `<span style="font-size:16px">•</span><span>${dom}</span>`;
+      chip.addEventListener("click", ()=>{
+        if(todaySelected.has(dom)) todaySelected.delete(dom); else todaySelected.add(dom);
+        chip.classList.toggle("on", todaySelected.has(dom));
+      });
+      box.appendChild(chip);
+    }
+  }
+  function loadTodaySelection(){
+    const mo = monthObj(curMK);
+    const d = toYMD(new Date());
+    todaySelected = new Set();
+    const rec = (mo.checkins && mo.checkins[d]) ? mo.checkins[d] : {};
+    for(const dom of Object.keys(rec||{})){
+      if(rec[dom]) todaySelected.add(dom);
+    }
+    $$("#domainChips .chip").forEach(ch=>{
+      ch.classList.toggle("on", todaySelected.has(ch.dataset.dom));
+    });
+  }
+  function saveToday(){
+    const mo = monthObj(curMK);
+    const d = toYMD(new Date());
+    mo.checkins[d] = {};
+    for(const dom of state.domains){
+      mo.checkins[d][dom] = todaySelected.has(dom);
+    }
+    save();
+    renderAll();
+    toast("已保存今天 ✅");
+  }
+  function clearToday(){
+    const mo = monthObj(curMK);
+    const d = toYMD(new Date());
+    if(mo.checkins && mo.checkins[d]) delete mo.checkins[d];
+    todaySelected = new Set();
+    $$("#domainChips .chip").forEach(ch=>ch.classList.remove("on"));
+    save();
+    renderAll();
+    toast("已清空今天");
+  }
+
+  function cryptoId(){ return `${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}`; }
+  function escapeHtml(s){ return String(s).replace(/[&<>"']/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m])); }
+
+  function addSpend(dateStr, amount, cat, pay, note){
+    const mo = monthObj(curMK);
+    mo.spends.unshift({
+      id: cryptoId(),
+      date: dateStr || toYMD(new Date()),
+      amount: parseNum(amount),
+      cat: cat || "其他",
+      pay: pay || "微信",
+      note: (note||"").trim(),
+      ts: Date.now()
+    });
+    save();
+    renderAll();
+    toast("已记录支出 💸");
+  }
+  function delSpend(id){
+    const mo = monthObj(curMK);
+    mo.spends = (mo.spends||[]).filter(x=>x.id!==id);
+    save(); renderAll(); toast("已删除");
+  }
+  function renderSpendKpis(){
+    const mo = monthObj(curMK);
+    const spends = mo.spends || [];
+    const total = spends.reduce((a,x)=>a+parseNum(x.amount),0);
+    const days = new Set(spends.map(x=>x.date)).size;
+    const max = spends.reduce((m,x)=>Math.max(m,parseNum(x.amount)),0);
+    const byCat = {};
+    for(const s of spends){ byCat[s.cat]=(byCat[s.cat]||0)+parseNum(s.amount); }
+    let topC="—", topV=0;
+    for(const k in byCat){ if(byCat[k]>topV){ topV=byCat[k]; topC=k; } }
+    const el = $("#spKpis");
+    el.innerHTML = "";
+    const cards = [
+      {v:`¥${total.toFixed(0)}`, l:"合计"},
+      {v:`${days}天`, l:"支出天数"},
+      {v:`¥${max.toFixed(0)}`, l:"最大单笔"},
+      {v:`${topC}`, l:"最大分类"},
+    ];
+    for(const c of cards){
+      const div = document.createElement("div");
+      div.className="kpi";
+      div.innerHTML = `<div class="v">${c.v}</div><div class="l">${c.l}</div>`;
+      el.appendChild(div);
+    }
+  }
+  function renderSpendList(){
+    const mo = monthObj(curMK);
+    const list = $("#spList");
+    list.innerHTML = "";
+    const fCat = $("#spFilterCat").value;
+    const q = ($("#spSearch").value || "").trim().toLowerCase();
+    const items = (mo.spends||[]).filter(x=>{
+      const okCat = (fCat==="全部") || (x.cat===fCat);
+      const okQ = !q || (String(x.note||"").toLowerCase().includes(q));
+      return okCat && okQ;
+    });
+    if(items.length===0){ list.innerHTML = `<div class="muted">还没有记录（或筛选为空）。</div>`; return; }
+    for(const s of items){
+      const div = document.createElement("div");
+      div.className="item";
+      div.innerHTML = `
+        <div class="itemTop">
+          <div>
+            <div style="font-weight:800">¥${parseNum(s.amount).toFixed(2)} <span class="tag">${escapeHtml(s.cat)} · ${escapeHtml(s.pay)}</span></div>
+            <div class="muted">${escapeHtml(s.date)}${s.note?` · ${escapeHtml(s.note)}`:""}</div>
+          </div>
+          <button class="btn small danger" data-del="${s.id}">删除</button>
+        </div>`;
+      div.querySelector("[data-del]").addEventListener("click", ()=>delSpend(s.id));
+      list.appendChild(div);
+    }
+  }
+
+  function addBuy(it){
+    const mo = monthObj(curMK);
+    mo.buys.unshift({
+      id: cryptoId(),
+      date: it.date || toYMD(new Date()),
+      name: (it.name||"").trim(),
+      qty: Math.max(1, Math.floor(parseNum(it.qty) || 1)),
+      price: parseNum(it.price),
+      need: it.need || "想要",
+      score: it.score || "还行",
+      why: (it.why||"").trim(),
+      ts: Date.now()
+    });
+    save(); renderAll(); toast("已添加购物 🛍️");
+  }
+  function delBuy(id){
+    const mo = monthObj(curMK);
+    mo.buys = (mo.buys||[]).filter(x=>x.id!==id);
+    save(); renderAll(); toast("已删除");
+  }
+  function renderBuyList(){
+    const mo = monthObj(curMK);
+    const list = $("#buyList");
+    list.innerHTML = "";
+    const items = mo.buys || [];
+    if(items.length===0){ list.innerHTML = `<div class="muted">还没有记录。</div>`; return; }
+    for(const b of items){
+      const total = parseNum(b.qty)*parseNum(b.price);
+      const tagClass = b.score==="值" ? "good" : (b.score==="不值" ? "bad" : "warn");
+      const div = document.createElement("div");
+      div.className="item";
+      div.innerHTML = `
+        <div class="itemTop">
+          <div>
+            <div style="font-weight:900">${escapeHtml(b.name||"（未命名）")} <span class="tag ${tagClass}">${escapeHtml(b.score)}</span></div>
+            <div class="muted">${escapeHtml(b.date)} · ${escapeHtml(b.need)} · ${b.qty} × ¥${parseNum(b.price).toFixed(2)} = <b>¥${total.toFixed(2)}</b></div>
+            ${b.why?`<div class="muted">理由：${escapeHtml(b.why)}</div>`:""}
+          </div>
+          <button class="btn small danger" data-del="${b.id}">删除</button>
+        </div>`;
+      div.querySelector("[data-del]").addEventListener("click", ()=>delBuy(b.id));
+      list.appendChild(div);
+    }
+  }
+
+  function addAch(it){
+    const mo = monthObj(curMK);
+    mo.achs.unshift({
+      id: cryptoId(),
+      date: it.date || toYMD(new Date()),
+      type: it.type || "小事",
+      impact: Math.min(5, Math.max(1, parseInt(it.impact||3,10))),
+      hours: parseNum(it.hours),
+      title: (it.title||"").trim(),
+      note: (it.note||"").trim(),
+      ts: Date.now()
+    });
+    save(); renderAll(); toast("已添加成就 🏁");
+  }
+  function delAch(id){
+    const mo = monthObj(curMK);
+    mo.achs = (mo.achs||[]).filter(x=>x.id!==id);
+    save(); renderAll(); toast("已删除");
+  }
+  function renderAchList(){
+    const mo = monthObj(curMK);
+    const list = $("#achList");
+    list.innerHTML = "";
+    const items = mo.achs || [];
+    if(items.length===0){ list.innerHTML = `<div class="muted">还没有记录。</div>`; return; }
+    for(const a of items){
+      const tagClass = a.type==="大事" ? "good" : "warn";
+      const div = document.createElement("div");
+      div.className="item";
+      div.innerHTML = `
+        <div class="itemTop">
+          <div>
+            <div style="font-weight:900">${escapeHtml(a.title||"（未命名）")} <span class="tag ${tagClass}">${escapeHtml(a.type)}</span></div>
+            <div class="muted">${escapeHtml(a.date)} · 影响 ${a.impact} · 投入 ${a.hours? a.hours.toFixed(1)+"h":"—"}</div>
+            ${a.note?`<div class="muted">复盘：${escapeHtml(a.note)}</div>`:""}
+          </div>
+          <button class="btn small danger" data-del="${a.id}">删除</button>
+        </div>`;
+      div.querySelector("[data-del]").addEventListener("click", ()=>delAch(a.id));
+      list.appendChild(div);
+    }
+  }
+
+  function renderReview(){
+    const mo = monthObj(curMK);
+    $("#rvQ1").value = mo.review?.q1 || "";
+    $("#rvQ2").value = mo.review?.q2 || "";
+    $("#rvQ3").value = mo.review?.q3 || "";
+  }
+  function saveReview(){
+    const mo = monthObj(curMK);
+    mo.review = {
+      q1: ($("#rvQ1").value||"").trim(),
+      q2: ($("#rvQ2").value||"").trim(),
+      q3: ($("#rvQ3").value||"").trim(),
+    };
+    save(); toast("已保存复盘 🧾");
+  }
+
+  function exportAll(){
+    const payload = { exported_at: new Date().toISOString(), version:state.version, domains:state.domains, data:state.data };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `月度坐标轴_${curMK}_备份.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 3000);
+    toast("已导出（下载 JSON）");
+  }
+  function importAll(file){
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      const obj = safeJson(reader.result, null);
+      if(!obj || !obj.data){ toast("导入失败：文件不是有效备份", true); return; }
+      state.version = obj.version || 1;
+      state.domains = Array.isArray(obj.domains)&&obj.domains.length ? obj.domains : DOMAINS_DEFAULT;
+      state.data = obj.data || {};
+      save();
+      renderDomainChips();
+      loadTodaySelection();
+      renderAll();
+      toast("导入成功 ✅");
+    };
+    reader.readAsText(file);
+  }
+  function wipeThisMonth(){
+    if(!confirm(`确定要清空 ${curMK} 的所有数据吗？此操作不可撤销。`)) return;
+    delete state.data[curMK];
+    save(); renderAll(); toast("已清空本月");
+  }
+
+  function go(view){
+    $$(".view").forEach(v=>v.classList.add("hide"));
+    $(`#view-${view}`).classList.remove("hide");
+    $$(".navBtn").forEach(b=>b.classList.toggle("active", b.dataset.go===view));
+    if(view==="checkin"){ loadTodaySelection(); }
+    if(view==="spend"){
+      $("#sp2Date").value = $("#sp2Date").value || toYMD(new Date());
+      renderSpendKpis(); renderSpendList();
+    }
+    if(view==="buy"){
+      $("#buyDate").value = $("#buyDate").value || toYMD(new Date());
+      renderBuyList();
+    }
+    if(view==="ach"){
+      $("#achDate").value = $("#achDate").value || toYMD(new Date());
+      renderAchList();
+    }
+    if(view==="review"){ renderReview(); }
+    window.scrollTo({top:0, behavior:"instant"});
+  }
+
+  function renderAll(){
+    monthObj(curMK);
+    renderKpis();
+    if(!$("#view-spend").classList.contains("hide")){ renderSpendKpis(); renderSpendList(); }
+    if(!$("#view-buy").classList.contains("hide")){ renderBuyList(); }
+    if(!$("#view-ach").classList.contains("hide")){ renderAchList(); }
+  }
+
+  let toastTimer=null;
+  function toast(msg, isErr=false){
+    let el = $("#_toast");
+    if(!el){
+      el = document.createElement("div");
+      el.id="_toast";
+      el.style.position="fixed";
+      el.style.left="50%";
+      el.style.bottom=`calc(86px + env(safe-area-inset-bottom))`;
+      el.style.transform="translateX(-50%)";
+      el.style.padding="10px 14px";
+      el.style.borderRadius="999px";
+      el.style.border="1px solid var(--line)";
+      el.style.background="rgba(20,20,22,.95)";
+      el.style.backdropFilter="blur(8px)";
+      el.style.boxShadow="0 10px 30px rgba(0,0,0,.35)";
+      el.style.zIndex="999";
+      el.style.maxWidth="92vw";
+      el.style.textAlign="center";
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.color = isErr ? "#ffc1c1" : "var(--text)";
+    el.style.borderColor = isErr ? "rgba(255,93,93,.6)" : "var(--line)";
+    el.style.display="block";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=>{ el.style.display="none"; }, 1800);
+  }
+
+  // wire UI
+  function initInputs(){
+    $("#addSpend").addEventListener("click", ()=>{
+      const amt = $("#spAmount").value;
+      if(parseNum(amt)<=0){ toast("请输入金额", true); return; }
+      addSpend(toYMD(new Date()), amt, $("#spCat").value, "微信", $("#spNote").value);
+      $("#spAmount").value=""; $("#spNote").value="";
+    });
+    $("#toSpend").addEventListener("click", ()=>go("spend"));
+
+    $("#addAch").addEventListener("click", ()=>{
+      const title = $("#acTitle").value.trim();
+      if(!title){ toast("请输入成就内容", true); return; }
+      addAch({date:toYMD(new Date()), type:$("#acType").value, impact:$("#acImpact").value, hours:$("#acHours").value, title, note:""});
+      $("#acTitle").value=""; $("#acHours").value="";
+    });
+    $("#toAch").addEventListener("click", ()=>go("ach"));
+
+    $("#saveCheckin").addEventListener("click", saveToday);
+    $("#clearToday").addEventListener("click", clearToday);
+
+    $("#addSpend2").addEventListener("click", ()=>{
+      const date = $("#sp2Date").value || toYMD(new Date());
+      const amt = $("#sp2Amount").value;
+      if(parseNum(amt)<=0){ toast("请输入金额", true); return; }
+      addSpend(date, amt, $("#sp2Cat").value, $("#sp2Pay").value, $("#sp2Note").value);
+      $("#sp2Amount").value=""; $("#sp2Note").value="";
+      renderSpendList();
+    });
+
+    $("#spFilterCat").addEventListener("change", renderSpendList);
+    $("#spSearch").addEventListener("input", renderSpendList);
+
+    $("#exportData").addEventListener("click", exportAll);
+    $("#importFile").addEventListener("change", (e)=>{
+      const f = e.target.files && e.target.files[0];
+      if(f) importAll(f);
+      e.target.value="";
+    });
+    $("#wipeMonth").addEventListener("click", wipeThisMonth);
+
+    $("#addBuy").addEventListener("click", ()=>{
+      const name = $("#buyName").value.trim();
+      if(!name){ toast("请输入买了什么", true); return; }
+      const qty = $("#buyQty").value || "1";
+      const price = $("#buyPrice").value;
+      if(parseNum(price)<=0){ toast("请输入单价", true); return; }
+      addBuy({
+        date: $("#buyDate").value || toYMD(new Date()),
+        name, qty, price,
+        need: $("#buyNeed").value,
+        score: $("#buyScore").value,
+        why: $("#buyWhy").value
+      });
+      $("#buyName").value=""; $("#buyQty").value="1"; $("#buyPrice").value=""; $("#buyWhy").value="";
+    });
+
+    $("#addAch2").addEventListener("click", ()=>{
+      const title = $("#achTitle").value.trim();
+      if(!title){ toast("请输入做了什么", true); return; }
+      addAch({
+        date: $("#achDate").value || toYMD(new Date()),
+        type: $("#achType").value,
+        impact: $("#achImpact").value,
+        hours: $("#achHours").value,
+        title, note: $("#achNote").value
+      });
+      $("#achTitle").value=""; $("#achHours").value=""; $("#achNote").value="";
+    });
+
+    $("#saveReview").addEventListener("click", saveReview);
+
+    $$(".navBtn").forEach(btn=>{
+      btn.addEventListener("click", ()=>go(btn.dataset.go));
+    });
+  }
+
+  load();
+  initMonthSel();
+  renderDomainChips();
+  initInputs();
+
+  $("#sp2Date").value = toYMD(new Date());
+  $("#buyDate").value = toYMD(new Date());
+  $("#achDate").value = toYMD(new Date());
+  $("#buyQty").value = "1";
+
+  loadTodaySelection();
+  renderAll();
+  go("checkin");
+})();
+</script>
+</body>
+</html>
